@@ -1466,7 +1466,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
               Исследуемый целевой год
             </label>
-            <input type="number" id="targetYear" class="form-control" placeholder="Целевой год" min="1950" max="2050" required>
+            <input type="number" id="targetYear" class="form-control" placeholder="Например, 2026" min="1950" max="2050" required>
           </div>
         </div>
 
@@ -2557,7 +2557,6 @@
 
       const now = new Date();
       const currentYear = now.getFullYear();
-      document.getElementById('targetYear').value = currentYear;
       document.getElementById('currentYearCopy').innerText = currentYear;
 
       // Check URL parameters for auto-calculation
@@ -2574,7 +2573,7 @@
       const targetYear = parseInt(document.getElementById('targetYear').value, 10);
 
       if (!day || !month || !birthYear || !targetYear) {
-        alert('Пожалуйста, заполните дату рождения и целевой год.');
+        showToast('⚠️ Пожалуйста, выберите день, месяц, год рождения и целевой год');
         return;
       }
 
@@ -2832,10 +2831,24 @@
         if (form.checkValidity()) {
           calculateMatrix();
         } else {
-          document.getElementById('birthDay').value = '9';
-          document.getElementById('birthMonth').value = '6';
-          document.getElementById('birthYear').value = '1989';
-          calculateMatrix();
+          // If fields are empty, reveal the results block directly and scroll to the offer
+          resultsSec.style.display = 'block';
+          const matrixCard = resultsSec.querySelector('.matrix-display-card');
+          const summarySec = document.getElementById('quickSummarySection');
+          const codesSec = document.querySelector('.event-codes-section');
+          if (matrixCard) matrixCard.style.display = 'none';
+          if (summarySec) summarySec.style.display = 'none';
+          if (codesSec) codesSec.style.display = 'none';
+        }
+      } else {
+        // Ensure calculated blocks are visible if user calculated later
+        const matrixCard = resultsSec.querySelector('.matrix-display-card');
+        const summarySec = document.getElementById('quickSummarySection');
+        const codesSec = document.querySelector('.event-codes-section');
+        if (matrixCard && document.getElementById('svg-ya1').textContent !== '-') {
+          matrixCard.style.display = 'block';
+          if (summarySec) summarySec.style.display = 'block';
+          if (codesSec) codesSec.style.display = 'block';
         }
       }
 
@@ -2983,7 +2996,13 @@
       navigator.clipboard.writeText(url.toString()).then(() => {
         showToast('✓ Ссылка на результат скопирована!');
       }).catch(() => {
-        prompt('Скопируйте ссылку:', url.toString());
+        const tempInput = document.createElement('input');
+        tempInput.value = url.toString();
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('✓ Ссылка на результат скопирована!');
       });
     }
 
@@ -3009,16 +3028,12 @@
         document.getElementById('birthDay').value = d;
         document.getElementById('birthMonth').value = m;
         document.getElementById('birthYear').value = y;
-        if (target) document.getElementById('targetYear').value = target;
-        setTimeout(() => {
-          calculateMatrix();
-        }, 150);
-      } else {
-        // Pre-fill default sample date (09.06.1989)
-        document.getElementById('birthDay').value = '9';
-        document.getElementById('birthMonth').value = '6';
-        document.getElementById('birthYear').value = '1989';
-        document.getElementById('targetYear').value = '2026';
+        if (target) {
+          document.getElementById('targetYear').value = target;
+          setTimeout(() => {
+            calculateMatrix();
+          }, 150);
+        }
       }
     }
 
